@@ -1,0 +1,47 @@
+{% extends 'base.html' %} {% block content %}
+<div
+  class="p-5 mb-4 rounded-4 bg-dark text-light border border-secondary shadow-sm"
+>
+  <div class="container-fluid py-4 text-center">
+    <h1 class="display-6 fw-semibold mb-3">
+      Welcome to <span class="text-primary">AuthWauth</span>
+    </h1>
+
+    <p class="text-secondary mb-4">
+      Secure authentication with session and token-based access.
+    </p>
+
+    {% if user.is_authenticated %}
+    <div
+      class="alert alert-success bg-success bg-opacity-10 border border-success text-success mt-4 text-start"
+    >
+      <h5 class="alert-heading fw-semibold">
+        <i class="bi bi-check-circle-fill me-1"></i> Logged in successfully
+      </h5>
+      <p class="mb-2">
+        Email: <strong class="text-light">{{ user.email }}</strong>
+      </p>
+      <hr class="border-success" />
+      <p class="mb-0 text-secondary">
+        You can now access all protected features.
+      </p>
+    </div>
+    {% else %}
+    <div class="d-flex justify-content-center gap-3 mt-4">
+      <a
+        href="{% url 'account_login' %}"
+        class="btn btn-primary btn-lg px-5 rounded-pill"
+      >
+        Login
+      </a>
+      <a
+        href="{% url 'account_signup' %}"
+        class="btn btn-outline-light btn-lg px-5 rounded-pill"
+      >
+        Create account
+      </a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

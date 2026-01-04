@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en" class="h-100">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}Authentication{% endblock %}</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+
+    <!-- Bootstrap Icons -->
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css"
+    />
+  </head>
+
+  <body class="d-flex flex-column h-100 bg-body-tertiary">
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg bg-white border-bottom">
+      <div class="container">
+        <a class="navbar-brand fw-semibold" href="{% url 'home' %}">
+          <i class="bi bi-shield-check text-primary"></i> Authwauth
+        </a>
+
+        <button
+          class="navbar-toggler"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#navbarNav"
+        >
+          <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarNav">
+          <ul class="navbar-nav ms-auto align-items-center gap-2">
+            <!-- Guest -->
+            <div id="guest-links" class="d-flex align-items-center gap-2">
+              <li class="nav-item">
+                <a
+                  class="nav-link text-secondary"
+                  href="{% url 'account_login' %}"
+                >
+                  Login
+                </a>
+              </li>
+              <li class="nav-item">
+                <a
+                  class="btn btn-primary btn-sm px-4 rounded-pill"
+                  href="{% url 'account_signup' %}"
+                >
+                  Create account
+                </a>
+              </li>
+            </div>
+
+            <!-- Authenticated -->
+            <div
+              id="auth-links"
+              class="d-flex align-items-center gap-3"
+              style="display: none"
+            >
+              <li class="nav-item">
+                <a
+                  class="nav-link fw-medium"
+                  href="{% url 'account_dashboard' %}"
+                >
+                  <i class="bi bi-person-circle me-1"></i>
+                  <span id="navbar-username"></span>
+                </a>
+              </li>
+              <li class="nav-item">
+                <button
+                  id="logout-button"
+                  class="btn btn-outline-secondary btn-sm rounded-pill px-3"
+                >
+                  Logout
+                </button>
+              </li>
+            </div>
+          </ul>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-shrink-0">
+      <div class="container py-5">
+        <div class="row justify-content-center">
+          <div class="col-lg-10 col-xl-9">
+            {% block content %} {% endblock %}
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-auto border-top bg-white">
+      <div class="container py-3 text-center text-secondary small">
+        © 2026 Authwauth · Secure Authentication Platform
+      </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        const serverIsAuthenticated =
+          "{{ user.is_authenticated|yesno:'true,false' }}" === "true";
+        const serverUsername = "{{ user.username }}";
+        const token = localStorage.getItem("authToken");
+
+        const guestLinks = document.getElementById("guest-links");
+        const authLinks = document.getElementById("auth-links");
+        const navbarUsername = document.getElementById("navbar-username");
+
+        if (serverIsAuthenticated || token) {
+          guestLinks.style.display = "none";
+          authLinks.style.display = "flex";
+          navbarUsername.textContent = serverIsAuthenticated
+            ? serverUsername
+            : localStorage.getItem("username");
+        } else {
+          guestLinks.style.display = "flex";
+          authLinks.style.display = "none";
+        }
+
+        document
+          .getElementById("logout-button")
+          .addEventListener("click", function () {
+            localStorage.clear();
+
+            if (serverIsAuthenticated) {
+              const form = document.createElement("form");
+              form.method = "POST";
+              form.action = "{% url 'account_logout' %}";
+              form.innerHTML = `
+        <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+      `;
+              document.body.appendChild(form);
+              form.submit();
+            } else if (token) {
+              fetch("{% url 'api_logout' %}", {
+                method: "POST",
+                headers: {
+                  Authorization: `Token ${token}`,
+                  "X-CSRFToken": "{{ csrf_token }}",
+                },
+              }).finally(() => {
+                window.location.href = "{% url 'home' %}";
+              });
+            } else {
+              window.location.href = "{% url 'home' %}";
+            }
+          });
+      });
+    </script>
+  </body>
+</html>

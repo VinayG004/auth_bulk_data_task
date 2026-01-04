@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Bulk User Upload{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center" style="min-height: 65vh;">
+  <div class="col-md-7 col-lg-6">
+
+    <div class="card bg-dark text-light border border-secondary shadow-lg rounded-4">
+      <div class="card-body p-5">
+
+        <h3 class="fw-semibold text-center mb-3">
+          Bulk User Upload
+        </h3>
+
+        <p class="text-secondary text-center small mb-4">
+          Upload a CSV file to create users in bulk.
+        </p>
+
+        <div
+          id="alert-box"
+          class="alert d-none"
+          role="alert"
+        ></div>
+
+        <form id="bulk-upload-form">
+          <div class="mb-4">
+            <label class="form-label text-secondary">
+              Select CSV File
+            </label>
+            <input
+              type="file"
+              class="form-control bg-dark text-light border-secondary"
+              id="csv_file"
+              accept=".csv"
+              required
+            >
+            <div class="form-text text-secondary">
+              Only .csv files are supported
+            </div>
+          </div>
+
+          <div class="d-grid">
+            <button
+              type="submit"
+              class="btn btn-primary py-2 fw-semibold rounded-pill"
+            >
+              Upload CSV
+            </button>
+          </div>
+        </form>
+
+        <div class="mt-4 text-center small text-secondary">
+          Make sure the CSV headers match backend expectations.
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+document.getElementById("bulk-upload-form").addEventListener("submit", function (e) {
+  e.preventDefault();
+
+  const fileInput = document.getElementById("csv_file");
+  const alertBox = document.getElementById("alert-box");
+  const submitBtn = this.querySelector("button[type='submit']");
+
+  if (!fileInput.files.length) {
+    showAlert("Please select a CSV file.", "danger");
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append("file", fileInput.files[0]);
+
+  submitBtn.disabled = true;
+  submitBtn.innerText = "Uploading...";
+
+  fetch("http://127.0.0.1:8000/api/upload/bulk-upload/csv/", {
+    method: "POST",
+    headers: {
+      "X-CSRFToken": "{{ csrf_token }}",
+      "Authorization": localStorage.getItem("authToken")
+        ? `Token ${localStorage.getItem("authToken")}`
+        : ""
+    },
+    body: formData
+  })
+    .then(async response => {
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || "Upload failed");
+      }
+      return data;
+    })
+    .then(data => {
+      showAlert(
+        data.message || "Users uploaded successfully.",
+        "success"
+      );
+      fileInput.value = "";
+    })
+    .catch(error => {
+      showAlert(error.message, "danger");
+    })
+    .finally(() => {
+      submitBtn.disabled = false;
+      submitBtn.innerText = "Upload CSV";
+    });
+
+  function showAlert(message, type) {
+    alertBox.className = `alert alert-${type} bg-${type} bg-opacity-10 border border-${type} text-${type}`;
+    alertBox.textContent = message;
+    alertBox.classList.remove("d-none");
+  }
+});
+</script>
+{% endblock %}

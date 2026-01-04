@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <!-- Welcome Section -->
+    <div class="row justify-content-center mb-4">
+        <div class="col-md-12">
+            <div class="card shadow-lg bg-dark text-light border border-secondary">
+            <div class="card-header bg-secondary bg-opacity-10 border-bottom border-secondary d-flex justify-content-between">
+                <h2 class="mb-0 fw-bold text-light">User Dashboard</h2> 
+                <a href="/accounts/bulk-user-upload/" class="mb-0 fw-bold text-light">Upload users via CSV</a> 
+            </div>
+
+            <div class="card-body p-4">
+                <h4 id="welcome-message" class="card-title fw-semibold text-light mb-2">
+                Welcome!
+                </h4>
+                <p class="card-text text-light opacity-75 mb-4">
+                Logged in successfully. Feel free to navigate and look around
+                </p>
+
+                <hr class="border-secondary">
+
+                <!-- User Details List -->
+                <h5 class="mb-3 text-light fw-semibold">
+                <i class="bi bi-person-circle me-2"></i>Your Profile Details
+                </h5>
+
+                <ul class="list-group list-group-flush rounded">
+                <li class="list-group-item bg-dark border-secondary d-flex justify-content-between align-items-center py-3">
+                    <strong class="text-light">
+                    <i class="bi bi-person me-2 text-light"></i>Username:
+                    </strong>
+                    <span
+                    id="user-username"
+                    class="badge bg-secondary bg-opacity-25 text-light fs-6 px-3 py-2"
+                    >
+                    Loading...
+                    </span>
+                </li>
+
+                <li class="list-group-item bg-dark border-secondary d-flex justify-content-between align-items-center py-3">
+                    <strong class="text-light">
+                    <i class="bi bi-envelope me-2 text-light"></i>Email:
+                    </strong>
+                    <span id="user-email" class="text-light opacity-75">
+                    Loading...
+                    </span>
+                </li>
+
+                <li class="list-group-item bg-dark border-secondary d-flex justify-content-between align-items-center py-3">
+                    <strong class="text-light">
+                    <i class="bi bi-telephone me-2 text-light"></i>Phone Number:
+                    </strong>
+                    <span id="user-phone" class="text-light opacity-75">
+                    Loading...
+                    </span>
+                </li>
+                </ul>
+            </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Admin Section (Downloads) -->
+    <!-- FIX: We wrap the row in a div with the ID. The JS toggles this wrapper. -->
+    <!-- The inner row keeps 'display: flex' so 'justify-content-center' still works. -->
+    <div id="admin-section" style="display: none;"> 
+    <div class="row justify-content-center">
+        <div class="col-md-12">
+            <div class="card shadow-lg bg-dark text-light border border-danger">
+                <div class="card-header bg-dark border-bottom border-secondary">
+                    <h5 class="mb-0 fw-semibold text-light">
+                        <i class="bi bi-shield-lock me-2 text-light"></i>Download Your Documents
+                    </h5>
+                </div>
+
+                <div class="card-body p-4">
+                    <div class="mb-4">
+                        <h6 class="text-light fw-semibold mb-2">Export Registry</h6>
+                        <p class="text-secondary mb-0">
+                            Download the data for <span class="text-primary fw-bold">10k records</span> with blazing speed
+                        </p>
+                    </div>
+                    
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <button onclick="downloadData('{% url 'api_download_csv' %}', 'all_users.csv')" 
+                                    class="btn btn-success w-100 py-3 fw-semibold rounded-3 border-0">
+                                <i class="bi bi-file-earmark-spreadsheet-fill me-2"></i>
+                                <span>Download CSV</span>
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <button onclick="downloadData('{% url 'api_download_pdf' %}', 'all_users.pdf')" 
+                                    class="btn btn-danger w-100 py-3 fw-semibold rounded-3 border-0">
+                                <i class="bi bi-file-earmark-pdf-fill me-2"></i>
+                                <span>Download PDF</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-info bg-info bg-opacity-10 border border-info text-info mt-4 mb-0">
+                        <i class="bi bi-info-circle-fill me-2"></i>
+                        <small>Downloads are optimized for large datasets and will start automatically</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- JAVASCRIPT LOGIC -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+   
+    // A. Check Django Session (Google Login / Superuser Login)
+    const serverIsAuth = "{{ user.is_authenticated|yesno:'true,false' }}" === "true";
+    const serverUser = "{{ user.username }}";
+    const serverEmail = "{{ user.email }}";
+    const serverPhone = "{{ user.phone_number|default:'N/A' }}"; 
+    const serverIsStaff = "{{ user.is_staff|yesno:'true,false' }}" === "true";
+
+    // B. Check LocalStorage (API / Manual Login)
+    const token = localStorage.getItem('authToken');
+    const localUser = localStorage.getItem('username');
+    const localEmail = localStorage.getItem('email');
+    const localPhone = localStorage.getItem('phone_number') || "N/A"; 
+
+  
+    if (serverIsAuth) {
+        // --- SCENARIO 1: LOGGED IN VIA GOOGLE/SESSION ---
+        document.getElementById('welcome-message').innerText = `Welcome, ${serverUser}!`;
+        document.getElementById('user-username').innerText = serverUser;
+        document.getElementById('user-email').innerText = serverEmail;
+        document.getElementById('user-phone').innerText = serverPhone;
+
+        // Show Admin Panel if Django says user is staff
+        if (serverIsStaff) {
+            document.getElementById('admin-section').style.display = 'block';
+        }
+
+    } else if (token && localUser) {
+        // --- SCENARIO 2: LOGGED IN VIA API TOKEN ---
+        document.getElementById('welcome-message').innerText = `Welcome, ${localUser}!`;
+        document.getElementById('user-username').innerText = localUser;
+        document.getElementById('user-email').innerText = localEmail;
+        document.getElementById('user-phone').innerText = localPhone;
+
+        // API users: We assume staff/admin to show button (API will block actual download if not)
+        document.getElementById('admin-section').style.display = 'block'; 
+        
+    } else {
+        // --- SCENARIO 3: NOT LOGGED IN ---
+        window.location.href = "{% url 'account_login' %}";
+    }
+});
+
+
+function downloadData(url, filename) {
+    const token = localStorage.getItem('authToken');
+    const serverIsAuth = "{{ user.is_authenticated|yesno:'true,false' }}" === "true";
+    
+    let headers = {};
+
+    if (token && !serverIsAuth) {
+        headers['Authorization'] = `Token ${token}`;
+    }
+
+    const btn = event.currentTarget;
+    const originalText = btn.innerHTML;
+    btn.innerHTML = `<span class="spinner-border spinner-border-sm"></span> Downloading...`;
+    btn.disabled = true;
+
+    fetch(url, {
+        method: 'GET',
+        headers: headers
+    })
+    .then(async response => {
+        if (response.status === 403) {
+            throw new Error("⛔ Access Denied: You do not have admin permissions.");
+        }
+        if (response.status === 401) {
+            throw new Error("Please login again.");
+        }
+        if (!response.ok) {
+            throw new Error("Download failed.");
+        }
+        return response.blob();
+    })
+    .then(blob => {
+        const downloadUrl = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = downloadUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(downloadUrl);
+    })
+    .catch(err => {
+        alert(err.message);
+    })
+    .finally(() => {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    });
+}
+</script>
+{% endblock %}
